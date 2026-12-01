@@ -1,0 +1,16 @@
+{
+  "name": "admin-warung-aksara-edukasindo",
+  "version": "1.0.0",
+  "description": "APK Khusus Admin / Pemilik Warung Multi-Toko - Aksara_Edukasindo (WA: 082325868222)",
+  "private": true,
+  "scripts": {
+    "sync": "npx cap sync android"
+  },
+  "dependencies": {
+    "@capacitor/android": "^6.1.2",
+    "@capacitor/core": "^6.1.2"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "^6.1.2"
+  }
+}

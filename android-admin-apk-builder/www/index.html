@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <title>Admin Warung - Aksara_Edukasindo</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background: linear-gradient(155deg, #0f172a, #1e293b);
+      color: #fff;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+    }
+    .card {
+      background: rgba(255, 255, 255, 0.08);
+      backdrop-filter: blur(12px);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 20px;
+      padding: 28px 22px;
+      width: 100%;
+      max-width: 390px;
+      text-align: center;
+    }
+    .logo { font-size: 48px; margin-bottom: 10px; }
+    h1 { font-size: 21px; font-weight: 800; margin-bottom: 4px; }
+    .sub { font-size: 13px; color: #cbd5e1; margin-bottom: 18px; }
+    .spinner {
+      width: 34px; height: 34px;
+      border: 4px solid rgba(255, 255, 255, 0.25);
+      border-top-color: #10b981;
+      border-radius: 50%;
+      animation: spin 0.8s linear infinite;
+      margin: 18px auto 12px;
+    }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .form-stack { display: flex; flex-direction: column; gap: 12px; text-align: left; }
+    label { display: block; font-size: 12px; font-weight: 600; color: #cbd5e1; margin-bottom: 4px; }
+    input {
+      width: 100%; padding: 11px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.22);
+      background: rgba(15, 23, 42, 0.65); color: #fff; font-size: 14px; outline: none;
+    }
+    input:focus { border-color: #10b981; }
+    .btn {
+      width: 100%; border: none; border-radius: 10px; padding: 12px 16px;
+      font-size: 14px; font-weight: 700; cursor: pointer;
+    }
+    .btn-primary { background: #10b981; color: #fff; }
+    .btn-outline { background: transparent; color: #e2e8f0; border: 1px solid rgba(255, 255, 255, 0.25); margin-top: 8px; }
+    .err-box {
+      display: none; background: rgba(220, 38, 38, 0.25); border: 1px solid #f87171;
+      border-radius: 10px; padding: 10px; font-size: 12px; margin-bottom: 12px; text-align: left;
+    }
+    .foot { margin-top: 20px; font-size: 11px; color: #94a3b8; }
+    .foot a { color: #6ee7b7; font-weight: 700; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <div class="logo">🔐</div>
+    <h1>Admin Warung</h1>
+    <p class="sub">Panel Pemilik Toko • Kelola Barang, Profit &amp; Kasir</p>
+
+    <div id="errBox" class="err-box"></div>
+
+    <!-- Loading Auto-Open -->
+    <div id="loadingBox" style="display:none;">
+      <div class="spinner"></div>
+      <p id="loadingMsg" style="font-size:13px;margin-bottom:14px;">Membuka Panel Admin Warung...</p>
+      <button type="button" class="btn btn-outline" onclick="showSetupForm()">Ubah Kode Toko / Server</button>
+    </div>
+
+    <!-- Form Pengaturan Awal -->
+    <form id="setupForm" onsubmit="saveAndOpen(event)" class="form-stack" style="display:none;">
+      <div>
+        <label for="inApiUrl">URL Web App Google Apps Script (/exec)</label>
+        <input type="url" id="inApiUrl" required placeholder="https://script.google.com/macros/s/.../exec">
+      </div>
+      <div>
+        <label for="inStoreCode">Kode Toko Anda</label>
+        <input type="text" id="inStoreCode" required placeholder="Contoh: WRG01" style="text-transform:uppercase;font-weight:700;letter-spacing:1px;">
+      </div>
+      <button type="submit" class="btn btn-primary">Masuk ke Panel Admin Warung</button>
+    </form>
+
+    <div class="foot">
+      Powered by <strong>Aksara_Edukasindo</strong><br>
+      Bantuan WA: <a href="https://wa.me/6282325868222">082325868222</a>
+    </div>
+  </div>
+
+  <script>
+    // Disuntikkan otomatis oleh GitHub Actions saat build APK
+    var DEFAULT_GAS_WEB_URL = "__GAS_WEB_URL__";
+    var DEFAULT_STORE_CODE = "__DEFAULT_STORE_CODE__";
+
+    var redirectTimer = null;
+
+    function getSaved(k) {
+      try { return localStorage.getItem(k) || ''; } catch (e) { return ''; }
+    }
+    function setSaved(k, v) {
+      try { localStorage.setItem(k, v); } catch (e) {}
+    }
+
+    function showError(msg) {
+      var el = document.getElementById('errBox');
+      el.textContent = msg;
+      el.style.display = 'block';
+    }
+
+    function showSetupForm() {
+      clearTimeout(redirectTimer);
+      document.getElementById('loadingBox').style.display = 'none';
+      document.getElementById('setupForm').style.display = 'flex';
+      var savedUrl = getSaved('aksara_admin_url');
+      var savedCode = getSaved('aksara_admin_code');
+      if (!savedUrl && DEFAULT_GAS_WEB_URL.indexOf('https://script.google.com/') === 0) savedUrl = DEFAULT_GAS_WEB_URL;
+      if (!savedCode && DEFAULT_STORE_CODE && DEFAULT_STORE_CODE.indexOf('__') !== 0) savedCode = DEFAULT_STORE_CODE;
+      document.getElementById('inApiUrl').value = savedUrl || '';
+      document.getElementById('inStoreCode').value = savedCode || '';
+    }
+
+    function launchAdmin(url, code) {
+      if (!navigator.onLine) {
+        showError('Tidak ada koneksi internet. Panel Admin Warung memerlukan internet untuk mengambil laporan profit & stok terbaru.');
+        showSetupForm();
+        return;
+      }
+      var cleanUrl = url.trim().split('?')[0];
+      var target = cleanUrl + '?toko=' + encodeURIComponent(code.trim().toUpperCase());
+      document.getElementById('errBox').style.display = 'none';
+      document.getElementById('setupForm').style.display = 'none';
+      document.getElementById('loadingBox').style.display = 'block';
+      document.getElementById('loadingMsg').textContent = 'Membuka Admin Toko ' + code.trim().toUpperCase() + '...';
+
+      redirectTimer = setTimeout(function() {
+        window.location.replace(target);
+      }, 900);
+    }
+
+    function saveAndOpen(e) {
+      e.preventDefault();
+      var url = document.getElementById('inApiUrl').value.trim().split('?')[0];
+      var code = document.getElementById('inStoreCode').value.trim().toUpperCase();
+      if (url.indexOf('https://script.google.com/') !== 0) {
+        showError('Gunakan URL asli Google Apps Script yang berakhiran /exec.');
+        return;
+      }
+      setSaved('aksara_admin_url', url);
+      setSaved('aksara_admin_code', code);
+      launchAdmin(url, code);
+    }
+
+    window.addEventListener('load', function() {
+      var url = getSaved('aksara_admin_url');
+      var code = getSaved('aksara_admin_code');
+      if (!url && DEFAULT_GAS_WEB_URL.indexOf('https://script.google.com/') === 0) url = DEFAULT_GAS_WEB_URL;
+      if (!code && DEFAULT_STORE_CODE && DEFAULT_STORE_CODE.indexOf('__') !== 0) code = DEFAULT_STORE_CODE;
+
+      if (url && code) {
+        launchAdmin(url, code);
+      } else {
+        showSetupForm();
+      }
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,24 @@
+{
+  "appId": "id.aksaraedukasindo.adminwarung",
+  "appName": "Admin Warung",
+  "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  },
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "script.google.com",
+      "*.google.com",
+      "*.googleusercontent.com",
+      "lh3.googleusercontent.com",
+      "docs.google.com",
+      "wa.me"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
