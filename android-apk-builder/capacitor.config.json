@@ -2,6 +2,11 @@
   "appId": "id.aksaraedukasindo.kasirwarung",
   "appName": "Kasir Warung",
   "webDir": "www",
+  "plugins": {
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  },
   "server": {
     "androidScheme": "https",
     "allowNavigation": [
