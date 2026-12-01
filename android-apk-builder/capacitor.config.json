@@ -1,0 +1,18 @@
+{
+  "appId": "id.aksaraedukasindo.kasirwarung",
+  "appName": "Kasir Warung",
+  "webDir": "www",
+  "server": {
+    "androidScheme": "https",
+    "allowNavigation": [
+      "script.google.com",
+      "*.google.com",
+      "*.googleusercontent.com",
+      "lh3.googleusercontent.com",
+      "wa.me"
+    ]
+  },
+  "android": {
+    "allowMixedContent": true
+  }
+}
