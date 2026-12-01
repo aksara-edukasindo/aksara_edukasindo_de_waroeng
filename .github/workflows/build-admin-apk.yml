@@ -1,0 +1,112 @@
+name: Build APK Admin Warung (Aksara_Edukasindo)
+
+on:
+  workflow_dispatch:
+    inputs:
+      gas_web_url:
+        description: 'URL Web App Google Apps Script (/exec)'
+        required: false
+        default: ''
+      default_store_code:
+        description: 'Kode Toko bawaan (contoh: WRG01) — kosongkan untuk APK Admin Universal'
+        required: false
+        default: ''
+      app_name:
+        description: 'Nama Aplikasi di HP Android'
+        required: false
+        default: 'Admin Warung'
+  push:
+    branches: [ main, master ]
+    paths:
+      - 'android-admin-apk-builder/**'
+      - '.github/workflows/build-admin-apk.yml'
+
+jobs:
+  build-admin-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 20
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Setup Java 17 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Tentukan direktori proyek Admin APK
+        id: paths
+        run: |
+          if [ -f "android-admin-apk-builder/package.json" ]; then
+            echo "workdir=android-admin-apk-builder" >> $GITHUB_OUTPUT
+          else
+            echo "workdir=." >> $GITHUB_OUTPUT
+          fi
+
+      - name: Suntikkan URL GAS, Kode Toko, & Nama Aplikasi
+        working-directory: ${{ steps.paths.outputs.workdir }}
+        env:
+          INPUT_URL: ${{ github.event.inputs.gas_web_url }}
+          VAR_URL: ${{ vars.GAS_API_URL }}
+          INPUT_STORE: ${{ github.event.inputs.default_store_code }}
+          INPUT_APP_NAME: ${{ github.event.inputs.app_name }}
+        run: |
+          TARGET_URL="${INPUT_URL:-$VAR_URL}"
+          TARGET_STORE="${INPUT_STORE:-}"
+          TARGET_URL="$TARGET_URL" TARGET_STORE="$TARGET_STORE" node -e '
+            const fs = require("fs");
+            let html = fs.readFileSync("www/index.html", "utf8");
+            if (process.env.TARGET_URL && process.env.TARGET_URL.trim()) {
+              html = html.replace("__GAS_WEB_URL__", process.env.TARGET_URL.trim().split("?")[0]);
+            }
+            if (process.env.TARGET_STORE && process.env.TARGET_STORE.trim()) {
+              html = html.replace("__DEFAULT_STORE_CODE__", process.env.TARGET_STORE.trim().toUpperCase());
+            }
+            fs.writeFileSync("www/index.html", html, "utf8");
+          '
+
+          if [ -n "$INPUT_APP_NAME" ]; then
+            INPUT_APP_NAME="$INPUT_APP_NAME" node -e '
+              const fs = require("fs");
+              const cfg = JSON.parse(fs.readFileSync("capacitor.config.json", "utf8"));
+              cfg.appName = process.env.INPUT_APP_NAME.trim();
+              fs.writeFileSync("capacitor.config.json", JSON.stringify(cfg, null, 2));
+            '
+          fi
+
+      - name: Install Dependensi Capacitor
+        working-directory: ${{ steps.paths.outputs.workdir }}
+        run: npm install
+
+      - name: Tambah Platform Android & Sync Aset
+        working-directory: ${{ steps.paths.outputs.workdir }}
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: Build Android APK Admin Warung
+        working-directory: ${{ steps.paths.outputs.workdir }}/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug
+
+      - name: Salin File APK
+        working-directory: ${{ steps.paths.outputs.workdir }}
+        run: |
+          mkdir -p dist-apk
+          cp android/app/build/outputs/apk/debug/app-debug.apk dist-apk/Admin-Warung-Aksara-Edukasindo.apk
+
+      - name: Upload APK Admin Warung sebagai Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Admin-Warung-Aksara-Edukasindo-APK
+          path: ${{ steps.paths.outputs.workdir }}/dist-apk/Admin-Warung-Aksara-Edukasindo.apk
+          retention-days: 30
